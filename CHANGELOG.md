@@ -4,17 +4,13 @@ This plugin carries its own semver, separate from any Graphon service release.
 
 - **Major** — a breaking change: a removed skill, a renamed MCP tool the
   skills call, or a changed install contract.
-- **Minor** — a new skill, a new recipe, or a new capability.
+- **Minor** — a new skill or a new capability.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
-## 4.2.3
+## 4.2.4
 
-- The app search recipes scope every search, answer, and research request to
-  the signed-in user's tenant with `keyPrefix`. Before, the answer and
-  research examples read the whole bucket, so an answer could quote another
-  tenant's file. The recipes also check that a stored conversation or a
-  research run belongs to the user before they read it.
+- No change to skills, the manifest, or the hook.
 
 ## 4.2.2
 
@@ -161,18 +157,8 @@ This plugin carries its own semver, separate from any Graphon service release.
 
 ## 1.3.0
 
-- The plugin and the MCP server now name their environment. A non-production
-  build installs under its own plugin name and its own MCP server key, so two
-  installs can no longer shadow each other, and the tool names in a session
-  show which environment a call reached.
-- A non-production server states that it is a test environment when an agent
-  connects, and again on the result of any call that writes. A production
-  server adds nothing to either.
 - When more than one Graphon server is signed in, an agent now asks which one
   to use before its first write. A single signed-in server behaves as before.
-- Production installs keep the name `graphon` and need no action. An install
-  of a non-production build made before this version sits under the old
-  shared name. Remove it and add it again.
 
 ## 1.2.1
 
@@ -185,7 +171,7 @@ This plugin carries its own semver, separate from any Graphon service release.
 - Two new skills for retrieval: `graphon-search` runs search, answers, chat
   turns, and research over a bucket. `graphon-app-search` writes a search
   endpoint, an answer endpoint with citations, a chat loop, and a research
-  stream into the user's app, with recipes for Next.js, Express, and FastAPI.
+  stream into the user's app.
 - The `graphon` skill routes to both, and keeps one short table of the three
   operations.
 - The skills name the new CLI commands `graphon search`, `graphon ask`,
@@ -210,8 +196,6 @@ First release.
 
 - Six skills: `graphon`, `graphon-setup`, `graphon-storage`,
   `graphon-app-storage`, `graphon-migrate`, `graphon-troubleshoot`.
-- Seven app recipes: Next.js, TanStack Start, Express, FastAPI, Django, Go,
-  and replacing another storage provider.
 - The Graphon MCP server, registered from `.mcp.json`.
 - A session start hook that installs the Graphon CLI when it is missing, and
   adds it to the session PATH.

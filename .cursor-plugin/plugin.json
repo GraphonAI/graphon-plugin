@@ -2,7 +2,7 @@
   "name": "graphon",
   "displayName": "Graphon",
   "description": "Object storage with search your coding agent can set up, fill, query, and wire into your app.",
-  "version": "4.2.3",
+  "version": "4.2.4",
   "author": {
     "name": "Graphon"
   },
