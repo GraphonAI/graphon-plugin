@@ -75,7 +75,8 @@ HTTPS request for each question.
    states, and check the bucket before you write code against it.
 3. Write the client. One file holds the origin, the workspace id, and the key.
 4. Write the endpoints the app needs: search, answer, or research.
-5. Filter by user. Graphon answers from the whole bucket.
+5. Scope every call to the user's tenant with `keyPrefix`. Without it,
+   Graphon answers from the whole bucket.
 6. Add a test that indexes one file and asks one question about it.
 
 ## Configuration
@@ -98,6 +99,12 @@ const WORKSPACE_ID = '<workspace id>';
 const BASE = `https://api.graphon.ai/v1/workspaces/${WORKSPACE_ID}`;
 
 export const BUCKET_ID = process.env.GRAPHON_BUCKET_ID!;
+
+// The keys of the signed-in user's tenant. Build it from the user record on
+// the server, never from the request.
+export function tenantPrefix(user: { orgId: string }): string {
+  return `orgs/${user.orgId}/`;
+}
 
 export async function graphon<T>(route: string, body: unknown): Promise<T> {
   const response = await fetch(`${BASE}/${route}`, {
@@ -178,23 +185,33 @@ an answer stores nothing, so the turns must come from the app each time.
 `POST /research` returns a run id at once. The run takes minutes, so the
 browser must not wait on one request.
 
-1. Start the run on the server and give the run id to the browser.
+1. Start the run on the server with the tenant's `keyPrefix`. Store the run
+   id with the user, and give it to the browser.
 2. Read `GET /research/<id>/events` as server-sent events, and push each
    progress event to the browser.
 3. On the last event, store the answer and its sources.
 4. Read `GET /research/<id>` when a browser rejoins. The run stays readable
    until its `expiresAt`. Read that field; do not assume a number.
 
+Before steps 2 and 4, check that the run id belongs to the signed-in user. The
+key can read every run in the workspace.
+
 ## Per-user results
 
-Graphon answers from the whole bucket. One tenant's question can reach another
-tenant's file. Keep tenants apart:
+Graphon answers from the whole bucket unless the request narrows it. One
+tenant's question can reach another tenant's file. An answer and a research
+run read the files before the app sees the response, so a filter on the
+response cannot remove another tenant's text from the answer. Keep tenants
+apart:
 
-- Put the tenant in the key, and one bucket per tenant where the data must
-  never mix.
-- Filter the results by key prefix on the server, before they reach the user.
-- Never take `target` from the browser. The server decides which bucket the
-  signed-in user may read.
+- Put the tenant in the key, such as `orgs/<org id>/`, and use one bucket per
+  tenant where the data must never mix.
+- Send the tenant's prefix as `keyPrefix` with every search, answer, and
+  research request. Build it on the server from the signed-in user.
+- Never take `target` or `keyPrefix` from the browser. The server decides
+  which files the signed-in user may read.
+- Load a stored conversation or a research run only after you check that it
+  belongs to the signed-in user.
 
 ## Recipes
 

@@ -8,6 +8,14 @@ This plugin carries its own semver, separate from any Graphon service release.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
+## 4.2.3
+
+- The app search recipes scope every search, answer, and research request to
+  the signed-in user's tenant with `keyPrefix`. Before, the answer and
+  research examples read the whole bucket, so an answer could quote another
+  tenant's file. The recipes also check that a stored conversation or a
+  research run belongs to the user before they read it.
+
 ## 4.2.2
 
 - The `assets` folder README states what the folder holds.

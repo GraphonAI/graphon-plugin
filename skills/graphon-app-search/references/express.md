@@ -4,7 +4,7 @@
 
 ```ts
 import express from 'express';
-import { BUCKET_ID, graphon } from './graphon-search';
+import { BUCKET_ID, graphon, tenantPrefix } from './graphon-search';
 
 export const router = express.Router();
 
@@ -14,21 +14,22 @@ router.post('/search', requireUser, async (req, res) => {
     query: req.body.query,
     mode: 'hybrid',
     limit: 10,
+    // Without keyPrefix, Graphon searches the whole bucket.
+    keyPrefix: tenantPrefix(req.user),
     ...(req.body.cursor ? { cursor: req.body.cursor } : {}),
   });
-  // Graphon answers from the whole bucket. Keep this tenant's keys only.
-  const prefix = `orgs/${req.user.orgId}/`;
-  res.json({
-    results: body.results.filter((result) => result.key.startsWith(prefix)),
-    nextCursor: body.nextCursor,
-  });
+  res.json({ results: body.results, nextCursor: body.nextCursor });
 });
 
 router.post('/ask', requireUser, async (req, res) => {
-  const turns = await conversations.turns(req.body.conversationId);
+  // Only a conversation of this user. Another user's turns would leak into
+  // the answer.
+  const turns = await conversations.turns(req.user.id, req.body.conversationId);
   const body = await graphon('answer', {
     target: BUCKET_ID,
     query: req.body.question,
+    // The answer reads the files before this route sees it. Scope it here.
+    keyPrefix: tenantPrefix(req.user),
     // Oldest first, at most 32 turns. Graphon stores none of them.
     history: turns.slice(-32),
   });
@@ -40,11 +41,11 @@ router.post('/ask', requireUser, async (req, res) => {
 });
 ```
 
-## Never take the bucket from the browser
+## Never take the scope from the browser
 
-`target` comes from the server's configuration or from the signed-in user's
-record. A bucket id in the request body lets one user read another tenant's
-files.
+`target` and `keyPrefix` come from the server's configuration or from the
+signed-in user's record. A bucket id or a prefix in the request body lets one
+user read another tenant's files.
 
 ## Open a result
 

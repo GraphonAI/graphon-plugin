@@ -5,7 +5,7 @@
 ```ts
 // app/api/search/route.ts
 import { NextResponse } from 'next/server';
-import { BUCKET_ID, graphon } from '@/lib/graphon-search';
+import { BUCKET_ID, graphon, tenantPrefix } from '@/lib/graphon-search';
 import { requireUser } from '@/lib/auth';
 
 type Span = {
@@ -30,12 +30,12 @@ export async function POST(request: Request) {
     query,
     mode: 'hybrid',
     limit: 10,
+    // Without keyPrefix, Graphon searches the whole bucket.
+    keyPrefix: tenantPrefix(user),
     ...(cursor ? { cursor } : {}),
   });
-  // Graphon answers from the whole bucket. Keep this tenant's keys only.
-  const prefix = `orgs/${user.orgId}/`;
   return NextResponse.json({
-    results: body.results.filter((result) => result.key.startsWith(prefix)),
+    results: body.results,
     nextCursor: body.nextCursor,
     warnings: body.warnings,
   });
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 ```ts
 // app/api/ask/route.ts
 import { NextResponse } from 'next/server';
-import { BUCKET_ID, graphon } from '@/lib/graphon-search';
+import { BUCKET_ID, graphon, tenantPrefix } from '@/lib/graphon-search';
 import { requireUser } from '@/lib/auth';
 
 type Span = {
@@ -66,11 +66,13 @@ type AnswerResponse = {
 };
 
 export async function POST(request: Request) {
-  await requireUser();
+  const user = await requireUser();
   const { query, history } = (await request.json()) as { query: string; history: Turn[] };
   const body = await graphon<AnswerResponse>('answer', {
     target: BUCKET_ID,
     query,
+    // The answer reads the files before this route sees it. Scope it here.
+    keyPrefix: tenantPrefix(user),
     // Oldest first, at most 32 turns. Graphon stores none of them.
     history: history.slice(-32),
   });
@@ -105,7 +107,10 @@ export function Answer({ answer, sources }: { answer: string; sources: Source[] 
 ```ts
 // app/api/research/[id]/events/route.ts
 export async function GET(_: Request, { params }: { params: { id: string } }) {
-  await requireUser();
+  const user = await requireUser();
+  // The key reads every run in the workspace. Stream only a run that this
+  // user started, from the run ids the app stored when it started each run.
+  await requireOwnRun(user, params.id);
   const upstream = await fetch(`${BASE}/research/${params.id}/events`, {
     headers: {
       authorization: `Bearer ${process.env.GRAPHON_API_KEY!}`,

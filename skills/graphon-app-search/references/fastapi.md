@@ -11,6 +11,11 @@ WORKSPACE_ID = "<workspace id>"
 BASE = f"https://api.graphon.ai/v1/workspaces/{WORKSPACE_ID}"
 BUCKET_ID = os.environ["GRAPHON_BUCKET_ID"]
 
+
+def tenant_prefix(user) -> str:
+    """The keys of the user's tenant. Build it from the user, never the request."""
+    return f"orgs/{user.org_id}/"
+
 client = httpx.AsyncClient(
     base_url=BASE,
     headers={"authorization": f"Bearer {os.environ['GRAPHON_API_KEY']}"},
@@ -33,7 +38,7 @@ within about 2 minutes, so the HTTP timeout must be longer than the default.
 from fastapi import APIRouter, Depends
 
 from .auth import current_user
-from .graphon_search import BUCKET_ID, call
+from .graphon_search import BUCKET_ID, call, tenant_prefix
 
 router = APIRouter()
 
@@ -42,21 +47,31 @@ router = APIRouter()
 async def search(query: str, cursor: str | None = None, user=Depends(current_user)):
     body = await call(
         "search",
-        {"target": BUCKET_ID, "query": query, "mode": "hybrid", "limit": 10}
+        {
+            "target": BUCKET_ID,
+            "query": query,
+            "mode": "hybrid",
+            "limit": 10,
+            # Without keyPrefix, Graphon searches the whole bucket.
+            "keyPrefix": tenant_prefix(user),
+        }
         | ({"cursor": cursor} if cursor else {}),
     )
-    # Graphon answers from the whole bucket. Keep this tenant's keys only.
-    prefix = f"orgs/{user.org_id}/"
-    results = [r for r in body["results"] if r["key"].startswith(prefix)]
-    return {"results": results, "nextCursor": body["nextCursor"]}
+    return {"results": body["results"], "nextCursor": body["nextCursor"]}
 
 
 @router.post("/ask")
 async def ask(question: str, history: list[dict], user=Depends(current_user)):
     body = await call(
         "answer",
-        # Oldest first, at most 32 turns. Graphon stores none of them.
-        {"target": BUCKET_ID, "query": question, "history": history[-32:]},
+        {
+            "target": BUCKET_ID,
+            "query": question,
+            # Oldest first, at most 32 turns. Graphon stores none of them.
+            "history": history[-32:],
+            # The answer reads the files before this route sees it. Scope it here.
+            "keyPrefix": tenant_prefix(user),
+        },
     )
     return {
         "answer": body["answer"],
@@ -70,14 +85,21 @@ async def ask(question: str, history: list[dict], user=Depends(current_user)):
 ```python
 @router.post("/research")
 async def start_research(question: str, user=Depends(current_user)):
-    body = await call("research", {"target": BUCKET_ID, "query": question})
-    return {"researchId": body["research"]["id"]}
+    body = await call(
+        "research",
+        {"target": BUCKET_ID, "query": question, "keyPrefix": tenant_prefix(user)},
+    )
+    run_id = body["research"]["id"]
+    # The key reads every run in the workspace. Keep each run's owner.
+    await save_run_owner(run_id, user.id)
+    return {"researchId": run_id}
 ```
 
 Then read `GET /research/<id>/events` as a server-sent event stream and send
 each progress event to the browser. Read `GET /research/<id>` when a browser
 rejoins. The run stays readable until its `expiresAt`. Read that field; do
-not assume a number.
+not assume a number. Before you stream or read a run, check that it belongs
+to the signed-in user.
 
 ## Warnings are not errors
 
