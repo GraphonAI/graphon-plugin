@@ -8,6 +8,15 @@ This plugin carries its own semver, separate from any Graphon service release.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
+## 4.3.0
+
+- The search skills scope a call with `paths`: an `include` and an `exclude`
+  list of keys, folders (`reports/`), and key prefixes (`acme-*`), with `\*`
+  for a literal `*`. They no longer name `keys` or `keyPrefix`, which still
+  work. The app-search recipes scope each tenant with
+  `paths: { include: ['orgs/<org id>/'] }`, and narrow a search with a folder
+  under the tenant folder in its place.
+
 ## 4.2.4
 
 - No change to skills, the manifest, or the hook.

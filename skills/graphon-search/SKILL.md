@@ -65,8 +65,8 @@ forward, that is a stop: say so and end your turn.
 
 A bucket with indexing enabled can be read three ways. So can a dataset: a
 read-only set of documents that Graphon curates. Each call names one target,
-and Graphon reads the whole target unless the call scopes it with `keys` or
-`keyPrefix`.
+and Graphon reads the whole target unless the call scopes it with `paths` or
+a metadata `filter`.
 
 - The MCP tools take `target`: the bucket name, the bucket id (`bkt…`), or a
   dataset id (`dst…`) from `list_datasets`.
@@ -130,8 +130,28 @@ new version of a file indexes, its older version still answers.
 | `resultType` | `object` (the default), `passage`    | `object` gives one result for each file, with up to 3 spans. `passage` gives one result for each span.            |
 | `limit`      | 1 to 100, 10 by default              | Keep it small. Read the best results first.                                                                       |
 | `cursor`     | `nextCursor` from the page before    | Send the same body with it. It works for 40 minutes.                                                              |
-| `keys`       | At most 50 object keys               | Read only these objects. `answer_question` and `start_research` take it too, and the CLI takes `--key`.           |
-| `keyPrefix`  | A key prefix, such as `videos/2026/` | Read only the objects whose key begins with it. With `keys`, an object must match both. The CLI takes `--prefix`. |
+| `paths`      | `{ "include": [...], "exclude": [...] }` | Read only some objects. See [Scope by path](#scope-by-path). `answer_question` and `start_research` take it too. |
+
+### Scope by path
+
+`paths` names the objects to read by key. `include` lists the objects to use
+and `exclude` the objects to leave out. Send one list or both, each with up to
+100 entries.
+
+- An entry that ends with `/` is a folder: `incidents/2026/` reads every key
+  that starts with it.
+- An entry that ends with `*` is a key prefix: `contracts/acme-2026-*` reads
+  every key that starts with `contracts/acme-2026-`.
+- Any other entry is one exact key. Write `\*` for a literal `*` and `\\` for
+  a literal `\`, anywhere: `reports/q3\*final.pdf` reads the one key
+  `reports/q3*final.pdf`. A `*` that is not escaped is refused anywhere but
+  the end.
+- `exclude` wins: `{"include": ["reports/"], "exclude": ["reports/drafts/"]}`
+  reads the reports but not the drafts.
+- With `filter`, an object must match both.
+
+The CLI takes `--path` and `--exclude-path`, one entry each, and both repeat:
+`graphon search reports "q3 revenue" --path reports/2026/ --exclude-path reports/2026/drafts/`.
 
 A result holds the key, the
 version, and a span for each place that matched: `pages` of a document,

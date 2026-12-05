@@ -75,8 +75,8 @@ HTTPS request for each question.
    states, and check the bucket before you write code against it.
 3. Write the client. One file holds the origin, the workspace id, and the key.
 4. Write the endpoints the app needs: search, answer, or research.
-5. Scope every call to the user's tenant with `keyPrefix`. Without it,
-   Graphon answers from the whole bucket.
+5. Scope every call to the user's tenant with `paths`. Without it, Graphon
+   answers from the whole bucket.
 6. Add a test that indexes one file and asks one question about it.
 
 ## Configuration
@@ -126,9 +126,14 @@ export async function graphon<T>(route: string, body: unknown): Promise<T> {
 
 | Route | Body | Returns |
 | --- | --- | --- |
-| `POST /search` | `target`, `query`, `mode`, `resultType`, `limit`, `cursor`, `keys`, `keyPrefix` | Ranked results, each with a key, a version, and the places that matched |
-| `POST /answer` | `target`, `query`, `history`, `image`, `keys`, `keyPrefix` | 200 with one answer with `[[SRC:0001]]` markers and its sources |
-| `POST /research` | `target`, `query`, `history`, `keys`, `keyPrefix` | A run id at once. Read its events, then its answer. |
+| `POST /search` | `target`, `query`, `mode`, `resultType`, `limit`, `cursor`, `paths`, `filter` | Ranked results, each with a key, a version, and the places that matched |
+| `POST /answer` | `target`, `query`, `history`, `image`, `paths`, `filter` | 200 with one answer with `[[SRC:0001]]` markers and its sources |
+| `POST /research` | `target`, `query`, `history`, `paths`, `filter` | A run id at once. Read its events, then its answer. |
+
+`paths` is `{ "include": [...], "exclude": [...] }`, the objects to use by
+key. An entry that ends with `/` is a folder, an entry that ends with `*` is a
+key prefix, and any other entry is one exact key. `exclude` wins over
+`include`. Each list takes up to 100 entries.
 
 `target` is the bucket id (`bkt…`). To query a dataset that Graphon curates,
 send its dataset id (`dst…`) in the same field. `GET /datasets` lists the
@@ -164,9 +169,8 @@ the bucket has nothing indexed yet.
 
 The call waits for the answer and returns 200. Graphon stores nothing from
 it: the response has no id, and no call reads the answer again. Store the
-answer and its sources in the app if you need them later. Send `keys` or
-`keyPrefix` to answer from some of the bucket's objects instead of all of
-them.
+answer and its sources in the app if you need them later. Send `paths` to
+answer from some of the bucket's objects instead of all of them.
 
 ## A chat loop
 
@@ -185,7 +189,7 @@ an answer stores nothing, so the turns must come from the app each time.
 `POST /research` returns a run id at once. The run takes minutes, so the
 browser must not wait on one request.
 
-1. Start the run on the server with the tenant's `keyPrefix`. Store the run
+1. Start the run on the server with the tenant's `paths`. Store the run
    id with the user, and give it to the browser.
 2. Read `GET /research/<id>/events` as server-sent events, and push each
    progress event to the browser.
@@ -206,10 +210,17 @@ apart:
 
 - Put the tenant in the key, such as `orgs/<org id>/`, and use one bucket per
   tenant where the data must never mix.
-- Send the tenant's prefix as `keyPrefix` with every search, answer, and
-  research request. Build it on the server from the signed-in user.
-- Never take `target` or `keyPrefix` from the browser. The server decides
-  which files the signed-in user may read.
+- Send the tenant's folder as `paths: { include: ['orgs/<org id>/'] }` with
+  every search, answer, and research request. Build it on the server from the
+  signed-in user. The folder ends with `/`, so it reads every key under it
+  and no other org's keys.
+- Never take `target` or `paths` from the browser. The server decides which
+  files the signed-in user may read. To let a user narrow a search, check on
+  the server that the user's folder is under the tenant folder, and send it
+  in place of the tenant folder, such as
+  `include: ['orgs/<org id>/reports/']`. Include entries combine with or, so
+  a second include entry next to the tenant folder narrows nothing. To leave
+  a folder out, add an `exclude` entry under the tenant folder.
 - Load a stored conversation or a research run only after you check that it
   belongs to the signed-in user.
 

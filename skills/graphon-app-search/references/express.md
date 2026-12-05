@@ -14,8 +14,8 @@ router.post('/search', requireUser, async (req, res) => {
     query: req.body.query,
     mode: 'hybrid',
     limit: 10,
-    // Without keyPrefix, Graphon searches the whole bucket.
-    keyPrefix: tenantPrefix(req.user),
+    // Without paths, Graphon searches the whole bucket.
+    paths: { include: [tenantPrefix(req.user)] },
     ...(req.body.cursor ? { cursor: req.body.cursor } : {}),
   });
   res.json({ results: body.results, nextCursor: body.nextCursor });
@@ -29,7 +29,7 @@ router.post('/ask', requireUser, async (req, res) => {
     target: BUCKET_ID,
     query: req.body.question,
     // The answer reads the files before this route sees it. Scope it here.
-    keyPrefix: tenantPrefix(req.user),
+    paths: { include: [tenantPrefix(req.user)] },
     // Oldest first, at most 32 turns. Graphon stores none of them.
     history: turns.slice(-32),
   });
@@ -43,7 +43,7 @@ router.post('/ask', requireUser, async (req, res) => {
 
 ## Never take the scope from the browser
 
-`target` and `keyPrefix` come from the server's configuration or from the
+`target` and `paths` come from the server's configuration or from the
 signed-in user's record. A bucket id or a prefix in the request body lets one
 user read another tenant's files.
 

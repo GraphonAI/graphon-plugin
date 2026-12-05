@@ -30,8 +30,8 @@ export async function POST(request: Request) {
     query,
     mode: 'hybrid',
     limit: 10,
-    // Without keyPrefix, Graphon searches the whole bucket.
-    keyPrefix: tenantPrefix(user),
+    // Without paths, Graphon searches the whole bucket.
+    paths: { include: [tenantPrefix(user)] },
     ...(cursor ? { cursor } : {}),
   });
   return NextResponse.json({
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     target: BUCKET_ID,
     query,
     // The answer reads the files before this route sees it. Scope it here.
-    keyPrefix: tenantPrefix(user),
+    paths: { include: [tenantPrefix(user)] },
     // Oldest first, at most 32 turns. Graphon stores none of them.
     history: history.slice(-32),
   });

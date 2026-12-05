@@ -52,8 +52,8 @@ async def search(query: str, cursor: str | None = None, user=Depends(current_use
             "query": query,
             "mode": "hybrid",
             "limit": 10,
-            # Without keyPrefix, Graphon searches the whole bucket.
-            "keyPrefix": tenant_prefix(user),
+            # Without paths, Graphon searches the whole bucket.
+            "paths": {"include": [tenant_prefix(user)]},
         }
         | ({"cursor": cursor} if cursor else {}),
     )
@@ -70,7 +70,7 @@ async def ask(question: str, history: list[dict], user=Depends(current_user)):
             # Oldest first, at most 32 turns. Graphon stores none of them.
             "history": history[-32:],
             # The answer reads the files before this route sees it. Scope it here.
-            "keyPrefix": tenant_prefix(user),
+            "paths": {"include": [tenant_prefix(user)]},
         },
     )
     return {
@@ -87,7 +87,7 @@ async def ask(question: str, history: list[dict], user=Depends(current_user)):
 async def start_research(question: str, user=Depends(current_user)):
     body = await call(
         "research",
-        {"target": BUCKET_ID, "query": question, "keyPrefix": tenant_prefix(user)},
+        {"target": BUCKET_ID, "query": question, "paths": {"include": [tenant_prefix(user)]}},
     )
     run_id = body["research"]["id"]
     # The key reads every run in the workspace. Keep each run's owner.
