@@ -100,10 +100,16 @@ const BASE = `https://api.graphon.ai/v1/workspaces/${WORKSPACE_ID}`;
 
 export const BUCKET_ID = process.env.GRAPHON_BUCKET_ID!;
 
-// The keys of the signed-in user's tenant. Build it from the user record on
-// the server, never from the request.
+// Text from your own data for a paths entry. An entry reads \ as an escape
+// and * as a prefix mark, so each one gets a \ before it.
+export function pathText(text: string): string {
+  return text.replace(/[\\*]/g, '\\$&');
+}
+
+// The paths entry of the signed-in user's tenant folder. Build it from the
+// user record on the server, never from the request.
 export function tenantPrefix(user: { orgId: string }): string {
-  return `orgs/${user.orgId}/`;
+  return `orgs/${pathText(user.orgId)}/`;
 }
 
 export async function graphon<T>(route: string, body: unknown): Promise<T> {
@@ -210,17 +216,21 @@ apart:
 
 - Put the tenant in the key, such as `orgs/<org id>/`, and use one bucket per
   tenant where the data must never mix.
-- Send the tenant's folder as `paths: { include: ['orgs/<org id>/'] }` with
-  every search, answer, and research request. Build it on the server from the
-  signed-in user. The folder ends with `/`, so it reads every key under it
-  and no other org's keys.
+- Send the tenant's folder as `paths: { include: [tenantPrefix(user)] }`
+  with every search, answer, and research request. Build it on the server
+  from the signed-in user. The folder ends with `/`, so it reads every key
+  under it and no other org's keys.
+- Build every part of an entry that comes from your own data with
+  `pathText`. A paths entry reads `\` as an escape and `*` as a prefix mark,
+  so an id or a folder name that holds them is refused or names another
+  folder.
 - Never take `target` or `paths` from the browser. The server decides which
-  files the signed-in user may read. To let a user narrow a search, check on
-  the server that the user's folder is under the tenant folder, and send it
-  in place of the tenant folder, such as
-  `include: ['orgs/<org id>/reports/']`. Include entries combine with or, so
-  a second include entry next to the tenant folder narrows nothing. To leave
-  a folder out, add an `exclude` entry under the tenant folder.
+  files the signed-in user may read. To let a user narrow a search, send the
+  tenant folder plus the user's folder in place of the tenant folder:
+  `include: [tenantPrefix(user) + pathText(folder) + '/']`. The tenant part
+  ends with `/`, so the folder cannot change it. Include entries combine with
+  or, so a second include entry next to the tenant folder narrows nothing. To
+  leave a folder out, add an `exclude` entry built the same way.
 - Load a stored conversation or a research run only after you check that it
   belongs to the signed-in user.
 

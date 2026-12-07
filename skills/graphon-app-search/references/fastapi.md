@@ -12,9 +12,16 @@ BASE = f"https://api.graphon.ai/v1/workspaces/{WORKSPACE_ID}"
 BUCKET_ID = os.environ["GRAPHON_BUCKET_ID"]
 
 
+def path_text(text: str) -> str:
+    """Text from your own data for a paths entry. An entry reads a backslash
+    as an escape and * as a prefix mark, so each one gets a backslash."""
+    return text.replace("\\", "\\\\").replace("*", "\\*")
+
+
 def tenant_prefix(user) -> str:
-    """The keys of the user's tenant. Build it from the user, never the request."""
-    return f"orgs/{user.org_id}/"
+    """The paths entry of the user's tenant folder. Build it from the user,
+    never the request."""
+    return f"orgs/{path_text(user.org_id)}/"
 
 client = httpx.AsyncClient(
     base_url=BASE,

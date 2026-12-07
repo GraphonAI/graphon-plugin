@@ -8,6 +8,15 @@ This plugin carries its own semver, separate from any Graphon service release.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
+## 4.3.1
+
+- The app-search recipes build each part of a `paths` entry that comes from
+  app data with `pathText` (TypeScript) or `path_text` (Python), which puts a
+  `\` before each `\` and `*`: an entry reads `\` as an escape and `*` as a
+  prefix mark. If you copied `tenantPrefix` or `tenant_prefix` from 4.3.0,
+  escape the org id the same way, and build a narrowed folder as the tenant
+  entry plus the escaped folder name.
+
 ## 4.3.0
 
 - The search skills scope a call with `paths`: an `include` and an `exclude`
