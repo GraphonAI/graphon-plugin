@@ -8,6 +8,38 @@ This plugin carries its own semver, separate from any Graphon service release.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
+
+## 4.8.0
+
+- The storage skill raises the object metadata limit from 256 KiB to 1 MiB
+  (1,048,576 UTF-8 bytes).
+
+
+## 4.7.0
+
+- `search_objects` and `graphon search` support `effort` (`low`, `medium`,
+  `high`), `include: ["metadata"]`, and `metadataFields` projection, and
+  default to including object metadata and highlights.
+- `graphon ask` defaults to including highlights.
+- Datasets expose ready `metadataFields` and support the `entertainment`
+  category.
+
+## 4.5.0
+
+- The storage skill teaches typed UTF-8 JSON object metadata. Use
+  `--metadata-json` on `graphon objects put` and `graphon objects sync`, or
+  typed `metadata` on `write_object` and `replace_object`.
+- The storage skill teaches in-place metadata updates with
+  `graphon objects metadata patch`, `graphon objects metadata set`,
+  `update_object_metadata`, and `replace_object_metadata`.
+
+## 4.4.0
+
+- The storage skills keep files that search must not return, such as site
+  images, out of search with the tag `graphon:noindex=true`. The storage
+  skill lists the new indexing state `excluded`, and the app-storage skill
+  shows the SDK line. Tag keys that start with `graphon:` are reserved.
+
 ## 4.3.1
 
 - The app-search recipes build each part of a `paths` entry that comes from
@@ -96,8 +128,7 @@ This plugin carries its own semver, separate from any Graphon service release.
 - Search modes are `hybrid` (the default) and `keyword`. The search skills
   teach `--mode keyword` for exact words, and no longer teach `fast` or
   `standard`.
-- The app search skill teaches that Answer waits for the answer and returns
-  200. It no longer teaches `waitSeconds` or a 202.
+- The app search skill teaches that Answer waits for the answer and returns 200. It no longer teaches `waitSeconds` or a 202.
 - Answer stores nothing. `answer_question` and `POST /answer` return no `id`
   and no `expiresAt`, and there is no answer to read again. `get_research`
   and `graphon research get` read research runs only, and a run has no

@@ -102,10 +102,16 @@ Indexing cannot be turned on later. To search a bucket made without it, copy
 its objects into a new bucket.
 
 In a bucket with indexing, each object version shows its indexing state:
-`preparing`, `sending`, `queued`, `indexing`, `ready`, `failed`, or
-`unsupported`. `list_objects`, `get_object_metadata`, and `graphon objects
-stat` show it. `get_bucket_index_status` and `graphon buckets index-status`
-show the whole bucket.
+`preparing`, `sending`, `queued`, `indexing`, `ready`, `failed`,
+`unsupported`, or `excluded`. `list_objects`, `get_object_metadata`, and
+`graphon objects stat` show it. `get_bucket_index_status` and `graphon buckets
+index-status` show the whole bucket.
+
+An `excluded` object has the tag `graphon:noindex=true`. Search, answers, and
+research skip it, and it stays readable. Use it for files that search must
+not return, such as site images. Set it on a write with `tags` or
+`--no-index`, or later with `set_object_tags`. A tag write replaces every
+tag, so keep the others. Other tag keys that start with `graphon:` fail.
 
 Turning on public read exposes every object in the bucket. Say that in one
 line and wait for the user to confirm before you change it.
@@ -141,6 +147,9 @@ a path: `users/42/avatar.png`. There are no real folders, only key prefixes.
 
 ```bash
 graphon objects put <bucket> <key> --file ./local/path.pdf
+graphon objects put <bucket> <key> --file ./local/path.pdf --metadata-json '{"team":"search","year":2026}'
+graphon objects metadata patch <bucket> <key> --metadata-json '{"status":"ready","draft":null}'
+graphon objects metadata set <bucket> <key> --metadata-json '{"team":"search","year":2026}'
 graphon objects get <bucket> <key> --output ./local/path.pdf
 graphon objects list <bucket> --prefix users/42/
 graphon objects sync <bucket> --dir ./local/folder --prefix users/42/ --dry-run
@@ -148,6 +157,17 @@ graphon objects sync <bucket> --dir ./local/folder --prefix users/42/ --dry-run
 
 `graphon objects sync` uploads the new and changed files of a folder and never
 deletes an object. Run it with `--dry-run` first and show the user the list.
+
+### Object metadata
+
+Object metadata accepts typed UTF-8 JSON values: strings, numbers, booleans,
+arrays, and nested objects up to 32 levels and 256 top-level keys. Pass it with
+`--metadata-json` on `graphon objects put` and `graphon objects sync`. In MCP,
+pass `metadata` on `write_object`, `replace_object`, `update_object_metadata`,
+and `replace_object_metadata`. Use `update_object_metadata` to merge keys
+(`null` deletes a key), or `replace_object_metadata` to replace all keys,
+without re-uploading bytes.
+Each object accepts up to 1 MiB (1,048,576 UTF-8 bytes) of JSON metadata.
 
 `read_object` returns text up to `maxBytes`, returns a PNG, JPEG, GIF, or WebP
 as an image, and returns a download URL for anything larger or any other type.

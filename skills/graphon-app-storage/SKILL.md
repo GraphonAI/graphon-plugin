@@ -85,18 +85,18 @@ that the app runs.
 The app reads two values from its environment, because both change per
 environment:
 
-| Variable | Value | Secret |
-| --- | --- | --- |
-| `GRAPHON_API_KEY` | The key. It is both the Bearer token and the S3 secret. `graphon-setup` puts it where the app keeps its other secrets. | Yes |
-| `GRAPHON_BUCKET` | The bucket name for this environment | No |
+| Variable          | Value                                                                                                                  | Secret |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
+| `GRAPHON_API_KEY` | The key. It is both the Bearer token and the S3 secret. `graphon-setup` puts it where the app keeps its other secrets. | Yes    |
+| `GRAPHON_BUCKET`  | The bucket name for this environment                                                                                   | No     |
 
 Everything else is a constant in the app's code. None of it is a secret:
 
-| Value | Where it comes from |
-| --- | --- |
-| Workspace ID | `graphon workspaces get` |
-| S3 endpoint | `https://<workspace id>.storage.graphon.sh` |
-| Graphon API origin, for search | `https://api.graphon.ai` |
+| Value                          | Where it comes from                      |
+| ------------------------------ | ---------------------------------------- |
+| Workspace ID                   | `graphon workspaces get`                 |
+| S3 endpoint                    | `https://<workspace id>.storage.graphon.sh` |
+| Graphon API origin, for search | `https://api.graphon.ai`                          |
 
 Never inline a key. Never send a key to the browser. One key per environment,
 with the lowest role that works.
@@ -160,6 +160,22 @@ orgs/<orgId>/invoices/<year>/<uuid>.pdf
 A key built from a filename lets one user overwrite another user's object.
 Generate the id yourself and keep the original name in your database.
 
+## Files that search must not return
+
+An app that keeps its own files next to its content, such as images and
+favicons, tags them so search, answers, and research skip them. The object
+stays readable.
+
+```ts
+await graphon.send(
+  new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, Tagging: 'graphon:noindex=true' })
+);
+```
+
+A presigned upload takes the tag in the signed `x-amz-tagging` header. Tag
+keys that start with `graphon:` are reserved: any other one fails with
+`400 InvalidTag`.
+
 ## Serving
 
 - Private by default. Sign a `GET` URL when the user is allowed to read it.
@@ -170,14 +186,14 @@ Generate the id yourself and keep the original name in your database.
 
 Read the one that matches the stack:
 
-| Stack | File |
-| --- | --- |
-| Next.js | `references/nextjs.md` |
-| TanStack Start | `references/tanstack-start.md` |
-| Express | `references/express.md` |
-| FastAPI | `references/fastapi.md` |
-| Django | `references/django.md` |
-| Go | `references/go.md` |
+| Stack                      | File                             |
+| -------------------------- | -------------------------------- |
+| Next.js                    | `references/nextjs.md`           |
+| TanStack Start             | `references/tanstack-start.md`   |
+| Express                    | `references/express.md`          |
+| FastAPI                    | `references/fastapi.md`          |
+| Django                     | `references/django.md`           |
+| Go                         | `references/go.md`               |
 | Replacing another provider | `references/replace-provider.md` |
 
 ## Finish
