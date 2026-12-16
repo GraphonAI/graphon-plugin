@@ -126,5 +126,5 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
 ```
 
 The browser reads it with `EventSource`. A `run.progress` event carries
-`label`, `step`, and `totalSteps`. A `run.succeeded` event carries the
-finished run with its answer and sources.
+`stage` and `label`. Show `label`, and do not branch on `stage`. A
+`run.succeeded` event carries the finished run with its answer and sources.

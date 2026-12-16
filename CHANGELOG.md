@@ -9,11 +9,17 @@ This plugin carries its own semver, separate from any Graphon service release.
   change for a reader who already followed the skill.
 
 
-## 4.8.0
+## 4.11.0
 
 - The storage skill raises the object metadata limit from 256 KiB to 1 MiB
-  (1,048,576 UTF-8 bytes).
+  (1,048,576 UTF-8 bytes). It first shipped as 4.8.0.
 
+
+## 4.10.0
+
+- The app search skill describes a `run.progress` event as `stage` and
+  `label`. Research progress no longer has `step` and `totalSteps`. Show
+  `label`, and do not branch on `stage`.
 
 ## 4.7.0
 
