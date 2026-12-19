@@ -131,6 +131,11 @@ new version of a file indexes, its older version still answers.
 | `limit`      | 1 to 100, 10 by default              | Keep it small. Read the best results first.                                                                       |
 | `cursor`     | `nextCursor` from the page before    | Send the same body with it. It works for 40 minutes.                                                              |
 | `paths`      | `{ "include": [...], "exclude": [...] }` | Read only some objects. See [Scope by path](#scope-by-path). `answer_question` and `start_research` take it too. |
+| `facets`     | `{ "<field>": { limit?, sort?, prefix? } }` | Return distinct metadata values, object counts, and numeric/time min and max alongside hits.                     |
+
+### Metadata facets
+
+Use `get_facets` (or `graphon facets <target> --facet <field>`) to inspect distinct metadata values, matching object counts, and full in-scope `min`/`max` bounds across 1 to 20 listed metadata fields without running a text search. Call `get_metadata_fields` first to see which fields are listed. Pass `facets` inline on `search_objects` (or `--facet` on `graphon search`) to refresh hits and facet counts in one call; omit `facets` on later cursor pages. Each field takes `limit` (1 to 200, default 50), `sort` (`count_desc`, `count_asc`, `value_asc`, `value_desc`), and case-sensitive `prefix` on `text` fields.
 
 ### Scope by path
 

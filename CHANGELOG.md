@@ -8,6 +8,13 @@ This plugin carries its own semver, separate from any Graphon service release.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
+## 4.12.0
+
+- The search skill documents metadata facets: `get_facets` (and `graphon facets`)
+  aggregates distinct values, matching object counts, and numeric or time min
+  and max bounds across 1 to 20 listed metadata fields, and `search_objects`
+  (and `graphon search --facet`) returns inline facets alongside ranked hits.
+
 
 ## 4.11.0
 
