@@ -1,12 +1,23 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.graphon/graphon",
-  "description": "Object storage with search your coding agent can set up, fill, query, and wire into your app.",
+  "title": "Graphon",
+  "description": "AI search and memory for PDFs, videos and documents, with a citation for every fact.",
   "version": "4.12.0",
+  "websiteUrl": "https://graphon.ai",
   "repository": {
     "url": "https://github.com/GraphonAI/graphon-plugin",
     "source": "github"
   },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/GraphonAI/graphon-plugin/main/assets/graphon-icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
