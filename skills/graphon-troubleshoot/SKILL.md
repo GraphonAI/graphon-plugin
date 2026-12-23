@@ -76,7 +76,7 @@ with the same inputs, and do not widen a role to make an error go away.
 | `insufficient_scope` | An OAuth grant is below the tool's role | The user approves more access on the consent page |
 | `not_found`, `object_not_found`, `resource_not_found` | The bucket or key does not exist in this workspace | Check the workspace first, then list with a prefix. A key is case-sensitive. |
 | `result_too_large` | The result passed 100,000 characters | Run the call in the error's `retryWith`. It asks for less of the same result. |
-| `request_too_large` | The request body passed 2 MiB | Use `create_object_upload_url` instead of `write_object` |
+| `request_too_large` | The request body is over the limit of that call | For a file, use `create_object_upload_url` instead of `write_object`. For a question, send fewer earlier turns or a smaller image. |
 | `content_too_large`, `entity_too_large` | The object passed the inline 1 MiB limit | Use `create_object_upload_url` |
 | `object_locked` | Retention still covers the object | Report the keys. Retention cannot be bypassed. |
 | `QuotaExceeded` | The workspace stores twice its plan's storage limit, so writes are refused | Report the last key written. The user deletes objects or an Admin upgrades the plan, then the same command restarts. Reads, lists, and deletes still work. |
@@ -99,14 +99,15 @@ with the same inputs, and do not widen a role to make an error go away.
 | `not_found` from `get_research` or `graphon research get` | The run is past its `expiresAt` | A finished run is readable until `expiresAt`. Start the run again. |
 | `graphon search`, `graphon ask`, or `graphon research start` exits 1 with an indexing message | The bucket cannot answer yet | The message names the next command. Run it, then ask again. |
 
-`read_spans` and `graphon read-spans` put the error of one span on that
-span's result. The other spans still read.
+`read_segments` and `graphon read-segments` put the error of one segment on
+that segment's result. The other segments still read.
 
 - `not_found`: the version is gone, or it is not in that target.
-- `invalid_span`: the span does not fit the object. Send spans unchanged, as
-  search, an answer, or a run returned them.
+- `invalid_segment`: the bounds do not fit the object. Send the type, the key,
+  the version, and the bounds unchanged, as search, an answer, or a run
+  returned them.
 - `content_unavailable`: the content is not stored or cannot be read. Upload
-  the object again, then read a span from a new search.
+  the object again, then read a segment from a new search.
 
 A search with a warning returns no results, and it is not an error:
 

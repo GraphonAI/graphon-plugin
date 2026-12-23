@@ -15,7 +15,7 @@ This plugin gives your agent three things:
   and search on Graphon, search and question your files, move data in, and run
   day-to-day storage work.
 
-Version 4.12.0. MCP server: `https://api.graphon.ai/mcp`.
+Version 4.16.0. MCP server: `https://api.graphon.ai/mcp`.
 
 ## Install
 

@@ -8,16 +8,19 @@ import { NextResponse } from 'next/server';
 import { BUCKET_ID, graphon, tenantPrefix } from '@/lib/graphon-search';
 import { requireUser } from '@/lib/auth';
 
-type Span = {
+type Segment = {
+  type: 'text' | 'document' | 'image' | 'video' | 'audio';
   key: string;
   versionId: string;
-  unit: string;
-  start?: number;
-  end?: number;
-  pages?: { start: number; end: number };
+  startPage?: number;
+  endPage?: number;
+  startChar?: number;
+  endChar?: number;
+  startSeconds?: number;
+  endSeconds?: number;
 };
 type SearchResponse = {
-  results: { key: string; versionId: string | null; score: number; spans: Span[] }[];
+  results: { key: string; versionId: string | null; score: number; matchedSegments: Segment[] }[];
   nextCursor: string | null;
   warnings: { code: string; message: string }[];
 };
@@ -50,18 +53,21 @@ import { NextResponse } from 'next/server';
 import { BUCKET_ID, graphon, tenantPrefix } from '@/lib/graphon-search';
 import { requireUser } from '@/lib/auth';
 
-type Span = {
+type Segment = {
+  type: 'text' | 'document' | 'image' | 'video' | 'audio';
   key: string;
   versionId: string;
-  unit: string;
-  start?: number;
-  end?: number;
-  pages?: { start: number; end: number };
+  startPage?: number;
+  endPage?: number;
+  startChar?: number;
+  endChar?: number;
+  startSeconds?: number;
+  endSeconds?: number;
 };
 type Turn = { role: 'user' | 'assistant'; content: string };
 type AnswerResponse = {
   answer: string | null;
-  sources: { ref: string; key: string; cited: boolean; span: Span }[];
+  sources: { ref: string; key: string; cited: boolean; segment: Segment | null }[];
   warnings: { code: string; message: string }[];
 };
 

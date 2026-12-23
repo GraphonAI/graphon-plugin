@@ -127,7 +127,7 @@ new version of a file indexes, its older version still answers.
 | Option       | Values                               | Use                                                                                                               |
 | ------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `mode`       | `hybrid` (the default), `keyword`    | `hybrid` matches exact words and meaning. `keyword` matches exact words only, such as an ID or an error message.  |
-| `resultType` | `object` (the default), `passage`    | `object` gives one result for each file, with up to 3 spans. `passage` gives one result for each span.            |
+| `resultType` | `object` (the default), `passage`    | `object` gives one result for each file, with up to 3 places. `passage` gives one result for each place.           |
 | `limit`      | 1 to 100, 10 by default              | Keep it small. Read the best results first.                                                                       |
 | `cursor`     | `nextCursor` from the page before    | Send the same body with it. It works for 40 minutes.                                                              |
 | `paths`      | `{ "include": [...], "exclude": [...] }` | Read only some objects. See [Scope by path](#scope-by-path). `answer_question` and `start_research` take it too. |
@@ -158,42 +158,43 @@ and `exclude` the objects to leave out. Send one list or both, each with up to
 The CLI takes `--path` and `--exclude-path`, one entry each, and both repeat:
 `graphon search reports "q3 revenue" --path reports/2026/ --exclude-path reports/2026/drafts/`.
 
-A result holds the key, the
-version, and a span for each place that matched: `pages` of a document,
-`chars` of a text file or a mail, `seconds` of a recording, or the whole
-`file`. A span runs from `start` to `end`, without `end` itself. Pages count
-from 1, so page 1 is the first page. Give the page as it is. Chars count
-Unicode code points from 0, and seconds count from 0.
+A result holds the key, the version, and a typed segment in `matchedSegments`
+for each place that matched. The type is `text`, `document`, `image`, `video`,
+or `audio`. The bounds are pages, characters, or seconds, and each range leaves
+out its end. Pages count from 1. Characters count Unicode code points from 0,
+and seconds count from 0.
 
-A span holds no text. Send spans to `read_spans` exactly as search returned
-them, up to 50 in one call. You get one result for each span, in the same
-order. `include` names the parts of each result:
+To read the content, send segments to `read_segments`, up to 50 in one call.
+Send only the type, the key, the version, and the bounds of each segment. Leave
+out fields such as `highlight` and `text`. You get one result for each segment,
+in the same order. `include` names the parts of each result:
 
-- `text` (the default) returns words: the text of a document, or the speech
-  of a video or a recording as `lines` with start and end seconds. An image
-  has no text, so its result has no `text`.
-- `raw` returns the span in its own format: a PDF of only those pages, the
-  image, or a clip of the span. A text file or a mail returns its text.
+- `text` (the default) returns the text of a document, or the spoken words of
+  a video or a recording.
+- `transcript` returns the speech as lines with start and end seconds.
+- `raw` returns the segment in its own format: a PDF of only those pages, the
+  image, or a clip.
 - `object` returns the whole object.
 
 An image comes back as image content, and audio as audio content. A PDF or
 another file comes back as an embedded resource. A part past the inline limit
 of the call comes back as a link.
 
-The result `span` can use a different unit from the span you sent. For
-example, the text of pages comes back as `chars` with `pages`. A span that
-cannot be read has an `error` on its own result, and the other spans still
-read. A large span comes back in parts. To read on, send `next` to
-`read_spans` until `next` is null. Read the whole file of a bucket with
-`read_object`, or give the user a link with `create_object_download_url`.
-These tools do not take a dataset id. Read the whole document of a dataset
-with `read_spans` and `object` in `include`. From a shell:
+A segment that cannot be read has an `error` on its own result, and the other
+segments still read. A large segment comes back in parts. To read on, send
+`next` to `read_segments` until `next` is null. Read the whole file of a bucket
+with `read_object`, or give the user a link with `create_object_download_url`.
+These tools do not take a dataset id. Read the whole document of a dataset with
+`read_segments` and `object` in `include`. From a shell:
 
 ```bash
 graphon search <bucket> "ERR_POOL_TIMEOUT" --mode keyword --limit 20
 graphon search <bucket> "connection pool exhausted" --result-type passage
-graphon read-spans <bucket> <key> --version-id <versionId> --unit chars --start 1200 --end 3400
-graphon read-spans <bucket> --spans spans.json --include text raw
+```
+
+```bash
+graphon read-segments <bucket> <key> --version-id <versionId> --type document --start-char 1200 --end-char 3400
+graphon read-segments <bucket> --segments segments.json --include text raw
 ```
 
 ## Answers and chat

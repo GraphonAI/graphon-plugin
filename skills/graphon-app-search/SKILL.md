@@ -144,8 +144,8 @@ key prefix, and any other entry is one exact key. `exclude` wins over
 `target` is the bucket id (`bkt…`). To query a dataset that Graphon curates,
 send its dataset id (`dst…`) in the same field. `GET /datasets` lists the
 datasets, each with its `id` and its `access.state` for the workspace. A
-dataset document has no download link: read it with `POST /read-spans` and
-`object` in `include`.
+dataset document has no download link.
+Read it with `POST /read-segments` and `object` in `include`.
 
 ## A search endpoint
 
@@ -162,10 +162,10 @@ for exact words, such as an ID, a code, or an error message.
 Return the answer text and the sources together. Render each `[[SRC:0001]]`
 marker as a link to the source whose `ref` is `SRC:0001`. A source carries the
 key, the version, and the place, so the link can open the file at its page or
-its time range. Pages count from 1, the same as a PDF viewer, so use
-`span.start` or `span.pages.start` as the page number as it is. When the
-object version is gone, `versionId` and `span` are null: show the key with no
-link.
+its time range. Pages count from 1, the same as a PDF viewer.
+Use `segment.startPage` as the page number as it is, or `segment.startSeconds`
+for a recording. When the object version is gone, `versionId` and `segment` are
+null: show the key with no link.
 
 A source with `cited` false was read but not cited. Keep it out of the
 footnotes.

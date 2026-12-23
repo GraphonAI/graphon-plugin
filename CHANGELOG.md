@@ -8,7 +8,7 @@ This plugin carries its own semver, separate from any Graphon service release.
 - **Patch** — a fix to skill text, a manifest, or the hook, with no behavior
   change for a reader who already followed the skill.
 
-## 4.12.0
+## 4.16.0
 
 - The search skill documents metadata facets: `get_facets` (and `graphon facets`)
   aggregates distinct values, matching object counts, and numeric or time min
@@ -16,11 +16,24 @@ This plugin carries its own semver, separate from any Graphon service release.
   (and `graphon search --facet`) returns inline facets alongside ranked hits.
 
 
-## 4.11.0
+## 4.15.0
 
 - The storage skill raises the object metadata limit from 256 KiB to 1 MiB
   (1,048,576 UTF-8 bytes). It first shipped as 4.8.0.
 
+
+## 4.14.0
+
+- The search, app search, and troubleshoot skills use `read_segments`,
+  `POST /read-segments`, and `graphon read-segments`. They read
+  `matchedSegments` and `segment` in place of `spans` and `span`. `read_spans`
+  is deprecated and still works.
+
+
+## 4.13.0
+
+- The troubleshoot skill gives the correct cause and fix for
+  `request_too_large`.
 
 ## 4.10.0
 
